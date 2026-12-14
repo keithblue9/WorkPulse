@@ -50,7 +50,7 @@ function DayRow({ d, onOpen, total }: { d: TDay; onOpen: (date: string) => void;
   )
 }
 
-export default function TeamMonthView({ month, setMonth, docs, team, attTypes, today, onPickDate, modeSwitch }: {
+export default function TeamDaysView({ month, setMonth, docs, team, attTypes, today, onPickDate, modeSwitch }: {
   month: string; setMonth: (m: string) => void; docs: TDoc[] | null; team: TMember[]; attTypes: TType[]
   today: string; onPickDate: (date: string) => void; modeSwitch: React.ReactNode
 }) {

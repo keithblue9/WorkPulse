@@ -75,15 +75,18 @@ function AgendaReminder() {
       const dismissKey = `agenda-h1-dismiss-${dateStr}`
       if (localStorage.getItem(dismissKey)) return
 
-      const pr = await fetch('/api/profile').then(r=>r.json())
-      const d = await fetch(`/api/agenda?userId=${pr.data._id}&from=${dateStr}&to=${dateStr}`).then(r=>r.json())
+      // Profil bisa gagal / tidak tersedia (mis. tamu → 403): lewati diam-diam, jangan lempar error
+      const pr = await fetch('/api/profile').then(r=>r.ok ? r.json() : null).catch(()=>null)
+      if (!pr?.data?._id) return
+      const d = await fetch(`/api/agenda?userId=${pr.data._id}&from=${dateStr}&to=${dateStr}`).then(r=>r.json()).catch(()=>null)
+      if (!d) return
       const tomorrowItems = (d.data?.[0]?.items) || []
       if (tomorrowItems.length > 0) {
         setItems(tomorrowItems)
         setShow(true)
       }
     }
-    check()
+    check().catch(() => {})
   }, [session])
 
   function dismiss() {
