@@ -8,6 +8,8 @@ import { format, getDaysInMonth, getDay, startOfMonth } from 'date-fns'
 import { Empty, Icon, PageHeader, Seg, Sheet } from '@/components/ui'
 import { useYear } from '@/lib/year'
 import { isDuplicateSlot, duplicateSlotIds } from '@/lib/attendanceSlots'
+import { monthRange } from '@/lib/teamMonth'
+import TeamMonthView from '@/components/TeamMonthView'
 
 // External/guest collaborators are not internal staff → excluded from presensi & biodata
 const NON_STAFF_ROLES = ['external', 'guest']
@@ -125,18 +127,35 @@ export default function AttendancePage() {
   // View "Tim per Hari": lihat siapa saja WFO/WFH/Dinas/dll pada tanggal tertentu
   const [teamDate, setTeamDate] = useState(() => format(new Date(), 'yyyy-MM-dd'))
   const [teamDocs, setTeamDocs] = useState<any[]|null>(null)
+  const [teamErr, setTeamErr] = useState(false)
+  const [teamReload, setTeamReload] = useState(0)
+  // Tim per hari ↔ per bulan (kalender seluruh tim). Pilihan diingat per perangkat.
+  const [teamMode, setTeamModeState] = useState<'day'|'month'>(() => { try { return localStorage.getItem('wp.presensi.teamMode') === 'month' ? 'month' : 'day' } catch { return 'day' } })
+  const setTeamMode = (m:'day'|'month') => { setTeamModeState(m); try { localStorage.setItem('wp.presensi.teamMode', m) } catch {} }
+  const teamMonth = teamDate.slice(0,7)
+  // Rentang yang diambil: 1 hari, atau 1 bulan penuh (satu request untuk seluruh kalender)
+  const teamRange = teamMode === 'month' ? monthRange(teamMonth) : { from: teamDate, to: teamDate }
+  const teamKey = teamRange ? `${teamRange.from}|${teamRange.to}` : ''
   const year = month.slice(0,4)
 
   useEffect(() => {
-    if (view !== 'team') return
+    if (view !== 'team' || !teamKey) return
     let cancelled = false
-    setTeamDocs(null)
-    fetch(`/api/attendance/overview?from=${teamDate}&to=${teamDate}`)
-      .then(r=>r.json())
-      .then(d=>{ if(!cancelled) setTeamDocs(d.data||[]) })
-      .catch(()=>{ if(!cancelled) setTeamDocs([]) })
+    setTeamDocs(null); setTeamErr(false)
+    const [from, to] = teamKey.split('|')
+    fetch(`/api/attendance/overview?from=${from}&to=${to}`)
+      .then(r=>{ if (!r.ok) throw new Error(String(r.status)); return r.json() })
+      .then(d=>{ if(!cancelled) setTeamDocs(Array.isArray(d?.data) ? d.data : []) })
+      // Gagal ≠ "semua belum isi": tampilkan pesan + coba lagi, jangan data kosong yang menyesatkan
+      .catch(()=>{ if(!cancelled) setTeamErr(true) })
     return ()=>{ cancelled = true }
-  }, [view, teamDate])
+  }, [view, teamKey, teamReload])
+  // Pindah bulan di kalender tim: pertahankan tanggal bila valid, selain itu tgl 1 (atau hari ini bila bulan ini)
+  const setTeamMonth = (m:string) => {
+    const todayStr = format(new Date(), 'yyyy-MM-dd')
+    if (todayStr.startsWith(m)) { setTeamDate(todayStr); return }
+    setTeamDate(`${m}-01`)
+  }
 
 
   useEffect(() => {
@@ -177,6 +196,7 @@ export default function AttendancePage() {
     if (!teamDocs) return null
     const byUser = new Map<string, any[]>()
     for (const doc of teamDocs) {
+      if (doc?.date !== teamDate) continue   // data bulanan juga dipakai tampilan harian
       const list = byUser.get(String(doc.userId)) || []
       list.push(...(doc.slots||[]))
       byUser.set(String(doc.userId), list)
@@ -197,7 +217,7 @@ export default function AttendancePage() {
     const filledIds = new Set(Array.from(byUser.entries()).filter(([,s])=>s.length>0).map(([id])=>id))
     const belum = team.filter(m => !filledIds.has(String(m.id)))
     return { groups, belum }
-  }, [teamDocs, team, attTypes])
+  }, [teamDocs, team, attTypes, teamDate])
 
   function getRecord(day: number) {
     const dateStr = `${month}-${String(day).padStart(2,'0')}`
@@ -323,7 +343,7 @@ export default function AttendancePage() {
         onDelete={()=>removeSlot(parseInt(editingSlot.date.split('-')[2]), editingSlot.slot._id)}
         onSave={async (slot)=>{ const day=parseInt(editingSlot.date.split('-')[2]); await updateSlot(day, editingSlot.slot._id, slot); setEditingSlot(null) }} />}
       <div className="au-view au-anim">
-        <PageHeader eyebrow={`Team · ${view==='calendar' ? 'ketuk tanggal untuk menambah kehadiran' : view==='team' ? 'siapa di mana per hari' : 'rekap cuti setahun'}`} title="Presensi" actions={<>
+        <PageHeader eyebrow={`Team · ${view==='calendar' ? 'ketuk tanggal untuk menambah kehadiran' : view==='team' ? (teamMode==='month' ? 'siapa di mana sebulan penuh' : 'siapa di mana per hari') : 'rekap cuti setahun'}`} title="Presensi" actions={<>
           <Seg label="Tampilan presensi" value={view} onChange={setView} options={[['calendar', <><Icon name="cal" size={15} />Kalender</>], ['team', <><Icon name="team" size={15} />Tim per hari</>], ['cuti', <><Icon name="sun" size={15} />Rekap cuti</>]] as const} />
           {view !== 'team' && <div className="au-row" style={{ gap:6 }}>
             <button type="button" onClick={()=>goMonth(view==='cuti' ? `${Number(year)-1}-${month.slice(5,7)}` : prevM)} className="btn btn-icon" aria-label={view==='cuti' ? 'Tahun sebelumnya' : 'Bulan sebelumnya'}><Icon name="left" size={18} /></button>
@@ -333,7 +353,22 @@ export default function AttendancePage() {
         </>} />
 
         {view === 'cuti' ? <CutiSummary team={team} leave={leave} year={year} attTypes={attTypes} />
-        : view === 'team' ? <TeamDayView date={teamDate} setDate={setTeamDate} data={teamByType} total={team.length} />
+        : view === 'team' ? (() => {
+            const modeSwitch = <Seg label="Rentang tampilan tim" value={teamMode} onChange={setTeamMode} options={[['day','Hari'],['month','Bulan']] as const} />
+            if (teamErr) return (
+              <div className="au-col" style={{ gap:14, maxWidth:1100 }}>
+                <section className="au-card" style={{ flexDirection:'row', alignItems:'center', flexWrap:'wrap', gap:10, padding:14 }}>{modeSwitch}</section>
+                <section className="au-card" role="alert" style={{ alignItems:'center', textAlign:'center', gap:10, padding:28 }}>
+                  <b>Gagal memuat presensi tim</b>
+                  <span className="au-small au-muted">Periksa koneksi lalu coba lagi.</span>
+                  <button type="button" className="btn btn-primary au-tap" onClick={()=>setTeamReload(n=>n+1)}>Coba lagi</button>
+                </section>
+              </div>)
+            return teamMode === 'month'
+              ? <TeamMonthView month={teamMonth} setMonth={setTeamMonth} docs={teamDocs} team={team} attTypes={attTypes} today={format(new Date(),'yyyy-MM-dd')} modeSwitch={modeSwitch}
+                  onPickDate={d => { setTeamDate(d); setTeamMode('day') }} />
+              : <TeamDayView date={teamDate} setDate={setTeamDate} data={teamByType} total={team.length} modeSwitch={modeSwitch} />
+          })()
         : (
         <div className="au-cal-wrap">
           <div className="au-col" style={{ gap:12, minWidth:0 }}>
@@ -461,7 +496,7 @@ function CutiSummary({ team, leave, year, attTypes }: { team:any[]; leave:any[]|
 }
 
 // ── View "Tim per Hari": siapa saja WFO / WFH / Dinas / Cuti / dll pada tanggal terpilih ──
-function TeamDayView({ date, setDate, data, total }:{ date:string; setDate:(d:string)=>void; data:any; total:number }) {
+function TeamDayView({ date, setDate, data, total, modeSwitch }:{ date:string; setDate:(d:string)=>void; data:any; total:number; modeSwitch?:React.ReactNode }) {
   // Geser tanggal (bisa maju utk lihat rencana besok/lusa)
   const shift = (n:number) => {
     const [y,m,d] = date.split('-').map(Number)
@@ -478,6 +513,7 @@ function TeamDayView({ date, setDate, data, total }:{ date:string; setDate:(d:st
   return (
     <div className="au-col" style={{ gap:14, maxWidth:1100 }}>
       <section className="au-card" style={{ flexDirection:'row', alignItems:'center', flexWrap:'wrap', gap:10, padding:14 }}>
+        {modeSwitch}
         <button type="button" onClick={()=>shift(-1)} className="btn btn-icon" aria-label="Hari sebelumnya"><Icon name="left" size={18} /></button>
         <input type="date" className="input" value={date} onChange={e=>e.target.value && setDate(e.target.value)} aria-label="Tanggal" style={{ width:170 }} />
         <button type="button" onClick={()=>shift(1)} className="btn btn-icon" aria-label="Hari berikutnya"><Icon name="right" size={18} /></button>

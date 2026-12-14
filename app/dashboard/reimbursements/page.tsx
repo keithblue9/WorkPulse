@@ -1,5 +1,6 @@
 'use client'
 import { cachedFetch } from '@/lib/fetchCache'
+import { groupPengaju, groupState, toggleGroup } from '@/lib/cashierSelect'
 import { OE_CATEGORIES, oeLookup } from '@/lib/defaults'
 import { useSort, sortRows, SortTh } from '@/lib/useSort'
 import { EvidenceList } from '@/components/EvidenceList'
@@ -665,6 +666,9 @@ function CashierTab({ items, loading, reload, year, month }: { items:any[]; load
   const allChecked = pending.length > 0 && pending.every(r => selected.has(r._id))
   const someChecked = selected.size > 0 && !allChecked
   const toggleAll = () => setSelected(allChecked ? new Set() : new Set(pending.map(r=>r._id)))
+  // Centang per nama: pilih/lepas semua antrian milik satu pengaju sekaligus
+  const pengajuGroups = useMemo(() => groupPengaju(pending), [pending])
+  const toggleName = (ids:string[]) => setSelected(prev => toggleGroup(prev, ids))
 
   // Rekap: total keseluruhan + rincian per pengaju & rekening (1 transfer = 1 rekening)
   const rekap = useMemo(() => {
@@ -752,6 +756,22 @@ function CashierTab({ items, loading, reload, year, month }: { items:any[]; load
 
       <section className="au-col" style={{ gap: 10 }}>
         <span className="lbl">Antrian · {pending.length}</span>
+        {!loading && pengajuGroups.length > 1 && (
+          <div className="cq-names" role="group" aria-label="Pilih antrian per nama">
+            <span className="au-xs au-muted cq-lbl">Pilih per nama</span>
+            {pengajuGroups.map(g => {
+              const st = groupState(selected, g.ids)
+              return (
+                <label key={g.key} className={`cq-name${st !== 'none' ? ' on' : ''}`}>
+                  <input type="checkbox" className="au-check" checked={st === 'all'} ref={el => { if (el) el.indeterminate = st === 'some' }}
+                    onChange={() => toggleName(g.ids)} aria-label={`Pilih ${g.count} antrian milik ${g.name}, total Rp ${fmt(g.total)}`} />
+                  <span className="cq-nm">{g.name}</span>
+                  <span className="cq-ct">{g.count} · Rp {short(g.total)}</span>
+                </label>
+              )
+            })}
+          </div>
+        )}
         {loading ? <div className="au-card"><div className="au-skel" /><div className="au-skel" /></div>
          : pending.length === 0 ? <div className="au-card"><Empty title="Tidak ada antrian" text="Semua pengajuan pada periode ini sudah diproses." /></div>
          : <div className="au-tblw">
