@@ -126,7 +126,8 @@ export default function AttendancePage() {
   const [leave, setLeave] = useState<any[]|null>(null)
   // View "Tim per Hari": lihat siapa saja WFO/WFH/Dinas/dll pada tanggal tertentu
   const [teamDate, setTeamDate] = useState(() => format(new Date(), 'yyyy-MM-dd'))
-  const [teamDocs, setTeamDocs] = useState<any[]|null>(null)
+  // Data tim + kunci rentangnya; data rentang lama tak dipakai sekilas saat ganti Hari/Bulan (cegah "kedip" data basi)
+  const [teamData, setTeamData] = useState<{ key:string; docs:any[] }|null>(null)
   const [teamErr, setTeamErr] = useState(false)
   const [teamReload, setTeamReload] = useState(0)
   // Tim per hari ↔ per bulan (kalender seluruh tim). Pilihan diingat per perangkat.
@@ -136,16 +137,17 @@ export default function AttendancePage() {
   // Rentang yang diambil: 1 hari, atau 1 bulan penuh (satu request untuk seluruh kalender)
   const teamRange = teamMode === 'month' ? monthRange(teamMonth) : { from: teamDate, to: teamDate }
   const teamKey = teamRange ? `${teamRange.from}|${teamRange.to}` : ''
+  const teamDocs = teamData && teamData.key === teamKey ? teamData.docs : null
   const year = month.slice(0,4)
 
   useEffect(() => {
     if (view !== 'team' || !teamKey) return
     let cancelled = false
-    setTeamDocs(null); setTeamErr(false)
+    setTeamErr(false)
     const [from, to] = teamKey.split('|')
     fetch(`/api/attendance/overview?from=${from}&to=${to}`)
       .then(r=>{ if (!r.ok) throw new Error(String(r.status)); return r.json() })
-      .then(d=>{ if(!cancelled) setTeamDocs(Array.isArray(d?.data) ? d.data : []) })
+      .then(d=>{ if(!cancelled) setTeamData({ key: teamKey, docs: Array.isArray(d?.data) ? d.data : [] }) })
       // Gagal ≠ "semua belum isi": tampilkan pesan + coba lagi, jangan data kosong yang menyesatkan
       .catch(()=>{ if(!cancelled) setTeamErr(true) })
     return ()=>{ cancelled = true }
