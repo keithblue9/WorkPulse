@@ -40,6 +40,7 @@ export const WIDGETS: WidgetDef[] = [
   { id: 'budget', fam: 'budget', title: 'Budget', desc: 'Realisasi vs RKAP per kategori dan prognosa', sizes: ['S', 'M', 'L'], menus: ['budget', 'budgetreport'], needs: ['budget'], href: '/dashboard/budget' },
   { id: 'cashcard', fam: 'budget', title: 'Settlement Cash Card', desc: 'Total settlement dibanding top up', sizes: ['S', 'M'], menus: ['cashcard'], needs: ['cashcard'], href: '/dashboard/cashcard' },
   // ── Infografis native baru ──
+  { id: 'team-week', fam: 'team', title: 'Presensi pekan ini', desc: '% WFO, WFH, Dinas/Izin, Cuti/Sakit tim Senin–Jumat', sizes: ['S', 'M', 'L'], menus: ['attendance'], href: '/dashboard/attendance' },
   { id: 'team-heatmap', fam: 'team', title: 'Peta WFO bulan ini', desc: 'Heatmap kehadiran WFO per hari kerja, sekali lihat', sizes: ['M', 'L'], menus: ['attendance'], href: '/dashboard/attendance' },
   { id: 'enh-map', fam: 'enhancement', title: 'Peta enhancement', desc: 'Matriks impact vs effort dan sebaran tahap BRD', sizes: ['L'], menus: [], href: '/dashboard/enhancement' },
   { id: 'mcu-results', fam: 'mandatory', title: 'Hasil MCU', desc: 'Sebaran hasil P1–P6 dan yang belum MCU', sizes: ['M', 'L'], menus: ['mandatory'], needs: ['mandatory'], href: '/dashboard/mandatory' },

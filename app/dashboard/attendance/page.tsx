@@ -9,7 +9,8 @@ import { Empty, Icon, PageHeader, Seg, Sheet } from '@/components/ui'
 import { useYear } from '@/lib/year'
 import { isDuplicateSlot, duplicateSlotIds } from '@/lib/attendanceSlots'
 import { monthRange } from '@/lib/teamMonth'
-import TeamMonthView from '@/components/TeamMonthView'
+import TeamDaysView from '@/components/TeamDaysView'
+import TeamMonthGrid from '@/components/TeamMonthGrid'
 
 // External/guest collaborators are not internal staff → excluded from presensi & biodata
 const NON_STAFF_ROLES = ['external', 'guest']
@@ -126,26 +127,31 @@ export default function AttendancePage() {
   const [leave, setLeave] = useState<any[]|null>(null)
   // View "Tim per Hari": lihat siapa saja WFO/WFH/Dinas/dll pada tanggal tertentu
   const [teamDate, setTeamDate] = useState(() => format(new Date(), 'yyyy-MM-dd'))
-  const [teamDocs, setTeamDocs] = useState<any[]|null>(null)
+  // Data tim + kunci rentangnya; data rentang lama tak dipakai sekilas saat ganti Hari/Bulan (cegah "kedip" data basi)
+  const [teamData, setTeamData] = useState<{ key:string; docs:any[] }|null>(null)
   const [teamErr, setTeamErr] = useState(false)
   const [teamReload, setTeamReload] = useState(0)
   // Tim per hari ↔ per bulan (kalender seluruh tim). Pilihan diingat per perangkat.
   const [teamMode, setTeamModeState] = useState<'day'|'month'>(() => { try { return localStorage.getItem('wp.presensi.teamMode') === 'month' ? 'month' : 'day' } catch { return 'day' } })
   const setTeamMode = (m:'day'|'month') => { setTeamModeState(m); try { localStorage.setItem('wp.presensi.teamMode', m) } catch {} }
+  // Tampilan bulan: Daftar (timeline harian ke bawah) atau Grid (kalender bulatan inisial)
+  const [monthLayout, setMonthLayoutState] = useState<'list'|'grid'>(() => { try { return localStorage.getItem('wp.presensi.monthLayout') === 'grid' ? 'grid' : 'list' } catch { return 'list' } })
+  const setMonthLayout = (m:'list'|'grid') => { setMonthLayoutState(m); try { localStorage.setItem('wp.presensi.monthLayout', m) } catch {} }
   const teamMonth = teamDate.slice(0,7)
   // Rentang yang diambil: 1 hari, atau 1 bulan penuh (satu request untuk seluruh kalender)
   const teamRange = teamMode === 'month' ? monthRange(teamMonth) : { from: teamDate, to: teamDate }
   const teamKey = teamRange ? `${teamRange.from}|${teamRange.to}` : ''
+  const teamDocs = teamData && teamData.key === teamKey ? teamData.docs : null
   const year = month.slice(0,4)
 
   useEffect(() => {
     if (view !== 'team' || !teamKey) return
     let cancelled = false
-    setTeamDocs(null); setTeamErr(false)
+    setTeamErr(false)
     const [from, to] = teamKey.split('|')
     fetch(`/api/attendance/overview?from=${from}&to=${to}`)
       .then(r=>{ if (!r.ok) throw new Error(String(r.status)); return r.json() })
-      .then(d=>{ if(!cancelled) setTeamDocs(Array.isArray(d?.data) ? d.data : []) })
+      .then(d=>{ if(!cancelled) setTeamData({ key: teamKey, docs: Array.isArray(d?.data) ? d.data : [] }) })
       // Gagal ≠ "semua belum isi": tampilkan pesan + coba lagi, jangan data kosong yang menyesatkan
       .catch(()=>{ if(!cancelled) setTeamErr(true) })
     return ()=>{ cancelled = true }
@@ -354,7 +360,10 @@ export default function AttendancePage() {
 
         {view === 'cuti' ? <CutiSummary team={team} leave={leave} year={year} attTypes={attTypes} />
         : view === 'team' ? (() => {
-            const modeSwitch = <Seg label="Rentang tampilan tim" value={teamMode} onChange={setTeamMode} options={[['day','Hari'],['month','Bulan']] as const} />
+            const modeSwitch = <>
+              <Seg label="Rentang tampilan tim" value={teamMode} onChange={setTeamMode} options={[['day','Hari'],['month','Bulan']] as const} />
+              {teamMode === 'month' && <Seg label="Tampilan bulan" value={monthLayout} onChange={setMonthLayout} options={[['list','Daftar'],['grid','Grid']] as const} />}
+            </>
             if (teamErr) return (
               <div className="au-col" style={{ gap:14, maxWidth:1100 }}>
                 <section className="au-card" style={{ flexDirection:'row', alignItems:'center', flexWrap:'wrap', gap:10, padding:14 }}>{modeSwitch}</section>
@@ -365,8 +374,11 @@ export default function AttendancePage() {
                 </section>
               </div>)
             return teamMode === 'month'
-              ? <TeamMonthView month={teamMonth} setMonth={setTeamMonth} docs={teamDocs} team={team} attTypes={attTypes} today={format(new Date(),'yyyy-MM-dd')} modeSwitch={modeSwitch}
+              ? (monthLayout === 'grid'
+                ? <TeamMonthGrid month={teamMonth} setMonth={setTeamMonth} docs={teamDocs} team={team} attTypes={attTypes} today={format(new Date(),'yyyy-MM-dd')} modeSwitch={modeSwitch}
                   onPickDate={d => { setTeamDate(d); setTeamMode('day') }} />
+                : <TeamDaysView month={teamMonth} setMonth={setTeamMonth} docs={teamDocs} team={team} attTypes={attTypes} today={format(new Date(),'yyyy-MM-dd')} modeSwitch={modeSwitch}
+                  onPickDate={d => { setTeamDate(d); setTeamMode('day') }} />)
               : <TeamDayView date={teamDate} setDate={setTeamDate} data={teamByType} total={team.length} modeSwitch={modeSwitch} />
           })()
         : (
