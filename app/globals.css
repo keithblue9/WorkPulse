@@ -1454,66 +1454,89 @@ fieldset.au-ro:disabled select { appearance:none; -webkit-appearance:none; backg
 }
 @media (prefers-reduced-motion: reduce) { .tm-cell { transition:none } .tm-cell:active { transform:none } }
 
-/* ── Presence Tones: token kelompok presensi (design system) ───────────────────
-   4 kelompok tetap: office=WFO · home=WFH · away=Dinas/Izin · leave=Cuti/Sakit. Memakai palet --att-* yang
-   sudah lolos uji buta warna (terang & gelap). Aturan: warna hanya sebagai tint 11% + aksen 3px;
-   teks label = campuran 62% warna + 38% tinta (kontras AA), teks nama selalu di atas permukaan netral. */
-:root { --pg-office:var(--att-wfo); --pg-home:var(--att-wfh); --pg-away:var(--att-dinas); --pg-leave:var(--att-cuti); --pg-other:#8C89A6 }
-.pg-office { --pg:var(--pg-office) } .pg-home { --pg:var(--pg-home) } .pg-away { --pg:var(--pg-away) } .pg-leave { --pg:var(--pg-leave) } .pg-other { --pg:var(--pg-other) }
+/* ── Presence Tones · Aurora: token kelompok presensi (design system) ──────────
+   4 kelompok tetap: office=WFO (termasuk Izin) · home=WFH · away=Dinas · leave=Cuti/Sakit, memakai
+   palet Aurora (aqua · indigo · coral · pink). Aturan: warna hanya untuk tile ikon, bar, avatar, dan tint 9%;
+   teks label memakai --pgi (kontras AA), teks nama selalu hitam di atas permukaan netral. */
+:root { --pg-office:#0FA898; --pgi-office:#06705F; --pg-home:#4B3BFF; --pgi-home:#3324D6; --pg-away:#FF5D3B; --pgi-away:#B52F0C; --pg-leave:#D6409F; --pgi-leave:#A02472; --pg-other:#8C89A6; --pgi-other:#5E5B78 }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --pg-office:#3DD9C5; --pgi-office:#3DD9C5; --pg-home:#8B7CFF; --pgi-home:#B5ACFF; --pg-away:#FF7A5C; --pgi-away:#FF9A80; --pg-leave:#FF8FC0; --pgi-leave:#FFB0D3; --pg-other:#8F8CAD; --pgi-other:#B4B1CF } }
+:root[data-theme=dark] { --pg-office:#3DD9C5; --pgi-office:#3DD9C5; --pg-home:#8B7CFF; --pgi-home:#B5ACFF; --pg-away:#FF7A5C; --pgi-away:#FF9A80; --pg-leave:#FF8FC0; --pgi-leave:#FFB0D3; --pg-other:#8F8CAD; --pgi-other:#B4B1CF }
+.pg-office { --pg:var(--pg-office); --pgi:var(--pgi-office) } .pg-home { --pg:var(--pg-home); --pgi:var(--pgi-home) } .pg-away { --pg:var(--pg-away); --pgi:var(--pgi-away) } .pg-leave { --pg:var(--pg-leave); --pgi:var(--pgi-leave) } .pg-other { --pg:var(--pg-other); --pgi:var(--pgi-other) }
 
-/* ── Presensi · Tim per bulan: timeline harian vertikal ─────────────────────── */
+/* ── Presensi · Tim per bulan: timeline harian vertikal (Aurora) ────────────── */
 .ptl-bar { flex-direction:row; align-items:center; flex-wrap:wrap; gap:10px; padding:14px }
 .ptl-month { min-width:132px; text-align:center; font:700 16px var(--disp); white-space:nowrap }
-.ptl-legend { display:flex; flex-wrap:wrap; gap:6px 14px; margin:0 0 0 auto; padding:0; list-style:none }
-.ptl-legend li { display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:600; color:var(--ink2); white-space:nowrap }
-.ptl-legend i { width:12px; height:12px; border-radius:4px; background:var(--pg); flex-shrink:0 }
-.ptl-card { padding:18px 18px 6px }
-.ptl-list { list-style:none; margin:0; padding:0 }
-.ptl-day { display:grid; grid-template-columns:52px 16px minmax(0,1fr); column-gap:12px; scroll-margin:96px }
-.ptl-date { display:flex; flex-direction:column; align-items:center; gap:4px; padding:2px 0 0; border:0; background:none; color:var(--ink); font:inherit; cursor:pointer; align-self:start; min-height:44px; border-radius:14px }
-.ptl-date small { font:500 10.5px var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--muted) }
-.ptl-date b { display:grid; place-items:center; width:38px; height:38px; border-radius:50%; font:700 17px var(--disp); font-variant-numeric:tabular-nums; transition:background .2s, transform .18s var(--pop) }
-.ptl-date:hover b { background:var(--sunken) } .ptl-date:active b { transform:scale(.94) }
+.ptl-seg { display:inline-flex; gap:2px; padding:3px; border-radius:999px; background:color-mix(in srgb, var(--ink) 6%, transparent) }
+.ptl-seg button { border:0; background:none; padding:6px 13px; min-height:36px; border-radius:999px; font:500 13px var(--sans); color:var(--ink2); cursor:pointer; transition:background .2s, color .2s }
+.ptl-seg button[aria-pressed=true] { background:var(--surface); color:var(--ink); box-shadow:var(--shadow-sm) }
+.ptl-seg button:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+.ptl-legend { display:flex; flex-wrap:wrap; gap:6px; margin:0; padding:0; list-style:none; width:100% }
+.ptl-lg { display:inline-flex; align-items:center; gap:7px; min-height:34px; padding:5px 12px 5px 7px; border-radius:999px; border:1px solid var(--line); background:var(--surface); font:500 12.5px var(--sans); color:var(--ink); cursor:pointer; transition:background .2s, border-color .2s, opacity .2s }
+.ptl-lg i { display:grid; place-items:center; width:20px; height:20px; border-radius:7px; background:color-mix(in srgb, var(--pg) 22%, var(--surface)); color:var(--pgi) }
+.ptl-lg svg { width:12px; height:12px }
+.ptl-lg[aria-pressed=true] { background:color-mix(in srgb, var(--pg) 14%, var(--surface)); border-color:color-mix(in srgb, var(--pg) 55%, var(--line)) }
+.ptl-lg:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+.ptl-legend.f .ptl-lg[aria-pressed=false] { opacity:.55 }
+.ptl-ic { fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round }
+.ptl-card { padding:16px 14px 6px; background:transparent; border:0; box-shadow:none }
+.ptl-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:12px }
+.ptl-day { display:grid; grid-template-columns:56px 10px minmax(0,1fr); column-gap:10px; scroll-margin:96px }
+.ptl-date { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; width:56px; height:58px; border:1px solid var(--line); border-radius:18px; background:var(--surface); box-shadow:var(--shadow-s2); color:var(--ink); font:inherit; cursor:pointer; align-self:start; transition:transform .18s var(--pop) }
+.ptl-date small { font:500 10.5px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted) }
+.ptl-date b { font:700 19px/1 var(--disp); font-variant-numeric:tabular-nums }
+.ptl-date:active { transform:scale(.95) }
 .ptl-date:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
-.ptl-day.today .ptl-date b { background:var(--accent); color:var(--on-accent) }
-.ptl-day.today .ptl-date small { color:var(--accent) }
-.ptl-rail { justify-self:center; width:2px; border-radius:2px; background:var(--line) }
-.ptl-day.we .ptl-rail, .ptl-day.compact .ptl-rail { background:repeating-linear-gradient(to bottom, var(--line) 0 4px, transparent 4px 9px) }
-.ptl-day:last-child .ptl-rail { background:linear-gradient(var(--line), transparent) }
-.ptl-body { container-type:inline-size; min-width:0; padding:4px 0 22px; display:flex; flex-direction:column; gap:10px }
-.ptl-day.compact .ptl-body { padding-bottom:16px; gap:4px }
-.ptl-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-height:24px; font-size:13.5px; color:var(--ink2) }
-.ptl-title b { color:var(--accent); font-weight:700 }
-.ptl-count { margin-left:auto; font:500 11.5px var(--mono); color:var(--muted); font-variant-numeric:tabular-nums }
-.ptl-hol { font-size:11.5px; font-weight:700; color:#c2410c; background:color-mix(in srgb, #ef4444 10%, var(--surface)); padding:3px 9px; border-radius:999px }
+.ptl-day.today .ptl-date { background:linear-gradient(135deg,#A79BFF,#3DD9C5); border-color:transparent; box-shadow:0 0 0 4px color-mix(in srgb, var(--today) 22%, transparent), var(--shadow-s2) }
+.ptl-day.today .ptl-date small, .ptl-day.today .ptl-date b { color:#0B0D17 }
+.ptl-day.we .ptl-date, .ptl-day.compact .ptl-date { opacity:.8 }
+.ptl-rail { justify-self:center; width:2px; border-radius:2px; background:repeating-linear-gradient(to bottom, var(--line2) 0 4px, transparent 4px 8px) }
+.ptl-body { container-type:inline-size; min-width:0; padding:14px 14px 12px; display:flex; flex-direction:column; gap:10px; border-radius:22px; border:1px solid var(--line); background:color-mix(in srgb, var(--surface) 82%, transparent); box-shadow:var(--shadow-s2) }
+.ptl-day.today .ptl-body { border-color:color-mix(in srgb, var(--accent) 45%, var(--line)) }
+.ptl-day.compact .ptl-body { padding:11px 14px; gap:2px; box-shadow:none; background:color-mix(in srgb, var(--surface) 55%, transparent) }
+.ptl-day.holiday .ptl-body { background:linear-gradient(90deg, color-mix(in srgb, var(--pg-away) 12%, var(--surface)), color-mix(in srgb, var(--surface) 70%, transparent)) }
+.ptl-head { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; min-height:22px; font:700 16px var(--disp); color:var(--ink); letter-spacing:-.01em }
+.ptl-title b { font-weight:700 }
+.ptl-tag { padding:2px 8px; border-radius:999px; background:var(--today); color:#0B0D17; font:600 11px var(--sans); letter-spacing:0 }
+.ptl-count { margin-left:auto; font:500 12px var(--mono); color:var(--muted); font-variant-numeric:tabular-nums }
+.ptl-hol { font:600 12px var(--sans); color:var(--pgi-away); letter-spacing:0 }
 .ptl-quiet { font:500 12px var(--mono); letter-spacing:.06em; color:var(--muted) }
-.ptl-day.future:not(.compact) .ptl-lanes { opacity:.78 }
-/* Blok kategori: tint lembut + aksen kiri; urutan tetap. Sempit = 1 kolom & sembunyikan blok kosong. */
-.ptl-lanes { display:grid; grid-template-columns:minmax(0,1fr); gap:8px }
-.ptl-lane { min-width:0; border-radius:14px; padding:9px 11px 11px; background:color-mix(in srgb, var(--pg) 11%, var(--surface)); box-shadow:inset 3px 0 0 var(--pg) }
-.ptl-lane.empty { display:none }
-.ptl-lane header { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:7px; font:600 10.5px var(--mono); letter-spacing:.12em; text-transform:uppercase; color:color-mix(in srgb, var(--pg) 62%, var(--ink)) }
-.ptl-lane header b { font:700 13px var(--sans); letter-spacing:0; font-variant-numeric:tabular-nums }
-.ptl-lane ul { display:flex; flex-wrap:wrap; gap:5px; margin:0; padding:0; list-style:none }
-.ptl-lane li { display:inline-flex; align-items:baseline; gap:5px; max-width:100%; padding:3px 9px; border-radius:999px; background:var(--surface); box-shadow:0 0 0 1px var(--line); font-size:12.5px; line-height:1.35; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-.ptl-lane li em { font-style:normal; font-size:10.5px; font-weight:600; color:color-mix(in srgb, var(--pg) 62%, var(--ink)) }
-.ptl-none { font-size:13px; color:color-mix(in srgb, var(--muted) 70%, transparent) }
-@container (min-width: 430px) { .ptl-lanes { grid-template-columns:repeat(2, minmax(0,1fr)) } }
-@container (min-width: 700px) {
-  .ptl-lanes { grid-template-columns:repeat(4, minmax(0,1fr)) }
-  .ptl-lane.empty { display:block; background:transparent; box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--line) 70%, transparent) }
-  .ptl-lane.empty header { color:var(--muted); opacity:.7 }
-  .ptl-lanes:has(.pg-other) { grid-template-columns:repeat(5, minmax(0,1fr)) }
-}
-.ptl-belum { margin:0; display:flex; flex-wrap:wrap; gap:4px 8px; align-items:baseline; padding:7px 11px; border-radius:12px; border:1px dashed color-mix(in srgb, var(--warn) 45%, var(--line)); font-size:12.5px; color:var(--ink2) }
-.ptl-belum span { font:600 10.5px var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--warn) }
+.ptl-day.future:not(.compact) .ptl-body > :is(.ptl-rows,.ptl-lanes) { opacity:.82 }
+.ptl-mix { display:flex; gap:2px; height:8px }
+.ptl-mix i { flex:var(--n); background:var(--pg); border-radius:4px; min-width:6px }
+.ptl-mix i.b { background:repeating-linear-gradient(45deg, var(--line2) 0 3px, transparent 3px 6px); outline:1px dashed var(--line2); outline-offset:-1px }
+/* Gaya Kartu: baris kategori bertumpuk — tile ikon + chip avatar */
+.ptl-rows { display:flex; flex-direction:column; gap:8px }
+.ptl-row { display:grid; grid-template-columns:34px minmax(0,1fr); gap:4px 10px; padding:8px; border-radius:16px; background:color-mix(in srgb, var(--pg) 9%, transparent); border:1px solid color-mix(in srgb, var(--pg) 20%, transparent); transition:opacity .2s }
+.ptl-tile { display:grid; place-items:center; width:34px; height:34px; border-radius:12px; background:color-mix(in srgb, var(--pg) 24%, var(--surface)); color:var(--pgi) }
+.ptl-tile svg { width:18px; height:18px }
+.ptl-rl { display:flex; align-items:center; gap:8px; min-height:34px; font-weight:600; font-size:14px; color:var(--pgi) }
+.ptl-rl small { margin-left:auto; font:500 12px var(--mono); color:var(--muted) }
+.ptl-chips { grid-column:2; display:flex; flex-wrap:wrap; gap:6px; margin:0; padding:0; list-style:none }
+.ptl-chips li { display:inline-flex; align-items:center; gap:6px; max-width:100%; min-height:28px; padding:3px 10px 3px 3px; border-radius:999px; background:var(--surface); border:1px solid var(--line); font-size:13px; color:var(--ink); white-space:nowrap }
+.ptl-chips li i { display:grid; place-items:center; flex-shrink:0; width:22px; height:22px; border-radius:50%; background:color-mix(in srgb, var(--pg) 26%, var(--surface)); color:var(--pgi); font:600 11px var(--sans); font-style:normal }
+.ptl-chips li em, .ptl-lane li em { font-style:normal; font-size:11px; font-weight:500; color:var(--muted) }
+.ptl-skip { margin:0; font-size:12.5px; color:var(--muted) }
+/* Gaya Lajur: 4 persegi berdampingan; sempit = 2 kolom */
+.ptl-lanes { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px }
+.ptl-lane { min-width:0; min-height:96px; overflow:hidden; border-radius:16px; padding:0 0 9px; background:linear-gradient(180deg, color-mix(in srgb, var(--pg) 16%, transparent), color-mix(in srgb, var(--pg) 5%, transparent) 60%); border:1px solid color-mix(in srgb, var(--pg) 22%, transparent); transition:opacity .2s }
+.ptl-lane::before { content:''; display:block; height:4px; background:var(--pg) }
+.ptl-lane header { display:flex; align-items:center; gap:6px; padding:9px 10px 6px; font:600 12.5px var(--sans); color:var(--pgi) }
+.ptl-lane header svg { width:15px; height:15px; flex-shrink:0 }
+.ptl-lane header b { margin-left:auto; font:500 11.5px var(--mono); color:var(--muted) }
+.ptl-lane ul { display:flex; flex-direction:column; gap:4px; margin:0; padding:0 10px; list-style:none }
+.ptl-lane li { display:flex; align-items:baseline; gap:4px; min-width:0; font-size:13px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.ptl-none { display:block; padding:0 10px; font-size:13px; color:var(--muted) }
+@container (min-width: 700px) { .ptl-lanes { grid-template-columns:repeat(4, minmax(0,1fr)) } .ptl-lanes:has(.pg-other) { grid-template-columns:repeat(5, minmax(0,1fr)) } }
+.ptl-list.dim .ptl-row:not(.hit), .ptl-list.dim .ptl-lane:not(.hit) { opacity:.28 }
+.ptl-belum { margin:0; display:flex; flex-wrap:wrap; gap:4px 8px; align-items:baseline; padding:8px 12px; border-radius:14px; border:1px dashed var(--line2); font-size:12.5px; color:var(--ink2) }
+.ptl-belum span { font-weight:600; color:var(--ink) }
 @media (max-width: 640px) {
-  .ptl-card { padding:14px 12px 2px }
-  .ptl-day { grid-template-columns:42px 10px minmax(0,1fr); column-gap:8px }
-  .ptl-date b { width:34px; height:34px; font-size:15.5px }
-  .ptl-legend { margin-left:0; width:100% }
+  .ptl-card { padding:12px 0 2px }
+  .ptl-day { grid-template-columns:48px 8px minmax(0,1fr); column-gap:8px }
+  .ptl-date { width:48px; height:52px; border-radius:15px } .ptl-date b { font-size:17px }
+  .ptl-body { padding:12px 11px 10px }
 }
-@media (prefers-reduced-motion: reduce) { .ptl-date b { transition:none } .ptl-date:active b { transform:none } }
+@media (prefers-reduced-motion: reduce) { .ptl-date, .ptl-seg button, .ptl-lg, .ptl-row, .ptl-lane { transition:none } .ptl-date:active { transform:none } }
 
 /* ── Cashier · centang antrian per nama ─────────────────────────────────────── */
 .cq-names { display:flex; flex-wrap:wrap; align-items:center; gap:8px }

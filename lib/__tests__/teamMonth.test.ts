@@ -21,10 +21,10 @@ const dayOf = (days: ReturnType<typeof buildTeamDays>, date: string) => days.fin
 const lane = (d: ReturnType<typeof buildTeamDays>[number], k: string) => d.lanes.find(l => l.key === k)!
 
 describe('kelompok kategori', () => {
-  it('4 kelompok + libur + lainnya; "Izin / Meeting Luar Kantor" bukan WFO', () => {
+  it('4 kelompok + libur + lainnya; Izin / Meeting masuk WFO, Dinas hanya Dinas', () => {
     expect(groupOfType({ key: 'wfo', label: 'WFO' })).toBe('office')
     expect(groupOfType({ key: 'wfh', label: 'WFH' })).toBe('home')
-    expect(groupOfType({ key: 'izin', label: 'Izin / Meeting Luar Kantor' })).toBe('away')
+    expect(groupOfType({ key: 'izin', label: 'Izin / Meeting Luar Kantor' })).toBe('office')
     expect(groupOfType({ key: 'dinas', label: 'Dinas Luar Kota' })).toBe('away')
     expect(groupOfType({ key: 'cuti', label: 'Cuti' })).toBe('leave')
     expect(groupOfType({ key: 'sakit', label: 'Sakit' })).toBe('leave')
@@ -67,9 +67,10 @@ describe('timeline harian', () => {
     expect(lane(d, 'office').people.map(p => p.short)).toEqual(['Erly', 'Augina', 'Bakhiit', 'Fitri', 'Felix'])
     expect(d.filled).toBe(9); expect(d.belum).toEqual([]); expect(d.today).toBe(true)
   })
-  it('Izin & Sakit diberi keterangan di blok gabungan; Dinas & Cuti tidak', () => {
+  it('Izin (di WFO) & Sakit diberi keterangan; Dinas & Cuti tidak', () => {
     const d = dayOf(buildTeamDays({ month: '2026-12', docs: [doc('1', T, 'izin'), doc('2', T, 'dinas'), doc('3', T, 'sakit'), doc('4', T, 'cuti')], team: TEAM, types: TYPES, today: T }), T)
-    expect(lane(d, 'away').people.map(p => p.sub)).toEqual(['Izin', undefined])
+    expect(lane(d, 'office').people.map(p => p.sub)).toEqual(['Izin'])
+    expect(lane(d, 'away').people.map(p => p.sub)).toEqual([undefined])
     expect(lane(d, 'leave').people.map(p => p.sub)).toEqual(['Sakit', undefined])
   })
   it('belum isi hanya hari kerja s/d hari ini & bukan libur', () => {

@@ -11,8 +11,8 @@ export const PGROUPS: PGroup[] = ['office', 'home', 'away', 'leave', 'other']
 export const PGROUP_META: Record<PGroup, { label: string; short: string; token: string }> = {
   office: { label: 'WFO', short: 'WFO', token: 'var(--pg-office)' },
   home: { label: 'WFH', short: 'WFH', token: 'var(--pg-home)' },
-  away: { label: 'Dinas · Izin', short: 'Dinas/Izin', token: 'var(--pg-away)' },
-  leave: { label: 'Cuti · Sakit', short: 'Cuti/Sakit', token: 'var(--pg-leave)' },
+  away: { label: 'Dinas', short: 'Dinas', token: 'var(--pg-away)' },
+  leave: { label: 'Cuti/Sakit', short: 'Cuti/Sakit', token: 'var(--pg-leave)' },
   other: { label: 'Lainnya', short: 'Lainnya', token: 'var(--pg-other)' },
 }
 
@@ -28,16 +28,16 @@ export function groupOfType(t: { key?: string; label?: string } | undefined | nu
   if (!t) return 'other'
   if (isHolidayType(t)) return null
   const s = `${t.key || ''} ${t.label || ''}`.toLowerCase()
-  if (/dinas|izin|ijin|meeting|luar kota|travel|perjalanan/.test(s)) return 'away'
+  if (/dinas|luar kota|travel|perjalanan/.test(s)) return 'away'
   if (/cuti|sakit|leave|sick/.test(s)) return 'leave'
   if (/wfh|rumah|home|remote/.test(s)) return 'home'
-  if (/wfo|kantor|office|onsite/.test(s)) return 'office'
+  if (/wfo|kantor|office|onsite|izin|ijin|meeting/.test(s)) return 'office'
   return 'other'
 }
 /** Keterangan kecil di dalam blok gabungan: tampil hanya bila bukan tipe "utama" blok itu. */
 function subLabel(g: PGroup, t: { key?: string; label?: string }): string | undefined {
   const s = `${t.key || ''} ${t.label || ''}`.toLowerCase()
-  if (g === 'away' && !/dinas|luar kota|travel|perjalanan/.test(s)) return /meeting/.test(s) && !/izin|ijin/.test(s) ? 'Meeting' : 'Izin'
+  if (g === 'office' && /izin|ijin|meeting/.test(s) && !/wfo/.test(s)) return /meeting/.test(s) && !/izin|ijin/.test(s) ? 'Meeting' : 'Izin'
   if (g === 'leave' && /sakit|sick/.test(s)) return 'Sakit'
   if (g === 'other') return String(t.label || t.key || '')
   return undefined
