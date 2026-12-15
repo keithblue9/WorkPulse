@@ -63,10 +63,10 @@ export default function TeamMonthGrid({ month, setMonth, docs, team, attTypes, t
                     </span>
                     {c.holiday && <span className="tm-hol" title={c.holiday}>{c.holiday}</span>}
                     {c.people.length > 0 && (
-                      <span className="tm-dots">
+                      <span className="tm-dots" style={{ ["--cols" as string]: Math.ceil(c.people.length / 5) }}>
                         {c.people.map(p => {
                           const cols = p.types.map(colorOf)
-                          const bg = cols.length > 1 ? `linear-gradient(135deg, ${cols[0]} 50%, ${cols[1]} 50%)` : cols[0]
+                          const bg = cols.length > 1 ? `linear-gradient(90deg, ${cols[0]} 50%, ${cols[1]} 50%)` : cols[0]
                           return <span key={p.id} className="tm-dot" style={{ background: bg, color: inkOn(cols[0]) }}
                             title={`${p.name} · ${p.types.map(labelOf).join(' + ')}`}><span>{p.initials}</span></span>
                         })}

@@ -34,7 +34,7 @@ const ST_COLOR: Record<string, string> = { ok: 'var(--ok)', warn: 'var(--warn-ba
 // Palet kategori presensi (tervalidasi dataviz: lolos CVD terang & gelap; label selalu tertulis). Warna lewat CSS var.
 const ATT: Record<string, { l: string; c: string; ink: string }> = {
   wfo: { l: 'WFO', c: 'var(--att-wfo)', ink: 'var(--att-ink-dark)' }, wfh: { l: 'WFH', c: 'var(--att-wfh)', ink: '#fff' }, dinas: { l: 'Dinas', c: 'var(--att-dinas)', ink: '#fff' },
-  cuti: { l: 'Cuti', c: 'var(--att-cuti)', ink: '#fff' }, sakit: { l: 'Sakit', c: 'var(--att-sakit)', ink: 'var(--att-ink-dark)' }, izin: { l: 'Izin', c: 'var(--att-izin)', ink: 'var(--att-ink-dark)' },
+  cuti: { l: 'Cuti', c: 'var(--att-cuti)', ink: '#fff' }, sakit: { l: 'Sakit', c: 'var(--att-sakit)', ink: 'var(--att-ink-dark)' }, izin: { l: 'Meeting luar', c: 'var(--att-izin)', ink: 'var(--att-ink-dark)' },
 }
 const attType = (r: Any) => String((Array.isArray(r?.slots) && r.slots[0]?.type) || r?.type || '').toLowerCase()
 
