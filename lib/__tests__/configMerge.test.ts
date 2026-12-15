@@ -62,3 +62,19 @@ describe('config payload slices', () => {
     expect(out.roleDefs).toEqual([{ key: 'admin' }])
   })
 })
+
+import { canonicalAttendanceTypes, MEETING_LABEL } from '../configMerge'
+describe('label tipe izin → Meeting di luar kantor', () => {
+  it('mengganti label lama, membiarkan label kustom & tipe lain', () => {
+    const out = canonicalAttendanceTypes([
+      { key: 'izin', label: 'Izin / Meeting Luar Kantor', color: '#1' }, { key: 'wfo', label: 'WFO' },
+    ])
+    expect(out[0]).toEqual({ key: 'izin', label: MEETING_LABEL, color: '#1' }); expect(out[1]).toEqual({ key: 'wfo', label: 'WFO' })
+    expect(canonicalAttendanceTypes([{ key: 'izin', label: 'Izin' }])[0].label).toBe(MEETING_LABEL)
+    expect(canonicalAttendanceTypes([{ key: 'izin', label: 'Rapat Eksternal' }])[0].label).toBe('Rapat Eksternal')
+    expect(canonicalAttendanceTypes(undefined)).toBeUndefined(); expect(canonicalAttendanceTypes([null] as any)).toEqual([null])
+  })
+  it('mergeConfigDefaults menerapkan penggantian label', () => {
+    expect(mergeConfigDefaults({ attendanceTypes: [{ key: 'izin', label: 'Izin / Meeting Luar Kantor' }] }, DEFAULTS).attendanceTypes[0].label).toBe(MEETING_LABEL)
+  })
+})

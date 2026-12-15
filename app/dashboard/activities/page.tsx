@@ -98,9 +98,10 @@ function ActivityForm({ editing, onClose, onSave, config, members }: { editing?:
           title:f.title, startTime:f.startTime, endTime:f.endTime }) })
       const info = (await r.json().catch(()=>null))?.data
       if (info?.created > 0) {
-        const label = f.offlineScope === 'luar' ? 'Dinas Luar Kota' : 'Izin / Meeting Luar Kantor'
-        toast.success(`Presensi ${label} terisi untuk ${info.userIds} PIC`, { duration: 3000 })
+        const label = f.offlineScope === 'luar' ? 'Dinas Luar Kota' : 'Meeting di luar kantor'
+        toast.success(`Presensi ${label} terisi untuk ${info.userIds} PIC${info.replaced ? `, menggantikan ${info.replaced} status lama` : ''}`, { duration: 3500 })
       }
+      if (info?.skippedLeave?.length) toast(`Tidak diganti (sedang Cuti/Sakit): ${info.skippedLeave.join(', ')}`, { duration: 6000 })
       if (info?.unmatched?.length) toast(`PIC belum terdaftar di Member: ${info.unmatched.join(', ')}`)
     } catch { /* diamkan */ }
   }
@@ -254,7 +255,7 @@ function ActivityForm({ editing, onClose, onSave, config, members }: { editing?:
             {/* Opsional: ketuk lagi untuk melepas. Tanpa area = kegiatan di kantor, presensi tidak diubah. */}
             <div className="au-row" style={{ gap:8 }}>{opt('jakarta', form.offlineScope, 'Jakarta', ()=>set('offlineScope', form.offlineScope==='jakarta' ? '' : 'jakarta'))}{opt('luar', form.offlineScope, 'Luar Jakarta', ()=>set('offlineScope', form.offlineScope==='luar' ? '' : 'luar'))}</div>
             {form.offlineScope
-              ? <span className="au-xs au-muted">Presensi PIC otomatis diisi <b style={{ color:'var(--accent-ink)' }}>{form.offlineScope==='luar' ? 'Dinas Luar Kota' : 'Izin / Meeting Luar Kantor'}</b> untuk tanggal kegiatan. Ketuk lagi untuk membatalkan.</span>
+              ? <span className="au-xs au-muted">Presensi PIC otomatis diisi <b style={{ color:'var(--accent-ink)' }}>{form.offlineScope==='luar' ? 'Dinas Luar Kota' : 'Meeting di luar kantor'}</b> untuk tanggal kegiatan dan <b>menggantikan</b> status presensi lain di hari itu (mis. WFO). Cuti/Sakit tidak diganti. Ketuk lagi untuk membatalkan.</span>
               : <span className="au-xs au-muted">Opsional. Kosongkan bila kegiatan di kantor sendiri — presensi PIC tidak diubah.</span>}
           </div>
         </div>

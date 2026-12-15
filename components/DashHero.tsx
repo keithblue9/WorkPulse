@@ -14,7 +14,7 @@ const P = (v: number) => `${Math.round(v || 0)}%`
 const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
 const attType = (r: Any) => String((Array.isArray(r?.slots) && r.slots[0]?.type) || r?.type || '').toLowerCase()
-const TYPES: [string, string][] = [['wfo', 'WFO'], ['wfh', 'WFH'], ['dinas', 'Dinas'], ['cuti', 'Cuti'], ['sakit', 'Sakit'], ['izin', 'Izin']]
+const TYPES: [string, string][] = [['wfo', 'WFO'], ['wfh', 'WFH'], ['dinas', 'Dinas'], ['cuti', 'Cuti'], ['sakit', 'Sakit'], ['izin', 'Meeting luar']]
 
 type Props = { d: Any; data: Any; me: Any | null; first: string; year: number; nowYear: number; todayIso: string; internal: boolean; canOpen?: (href?: string) => boolean; attOn?: boolean; isAdmin: boolean; setYear: (y: number) => void; onMyFocus?: () => void }
 

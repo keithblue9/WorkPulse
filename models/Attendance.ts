@@ -10,6 +10,8 @@ const TimeSlotSchema = new Schema({
   // Dipakai untuk mencabut/menyegarkan slot saat aktivitas diubah atau dihapus.
   sourceActivityId: String,
   note: String,
+  // Status yang tertimpa oleh slot aktivitas ini; dipulihkan bila aktivitas dicabut/diubah jadi online.
+  replaced: { type: [Schema.Types.Mixed], default: undefined },
 }, { _id: true })
 
 const AttendanceSchema = new Schema({

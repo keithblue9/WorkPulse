@@ -26,7 +26,7 @@ const ProjectSchema = new Schema({
   targetWeek: String,
   // NEW: Offline/Online + location
   mode: { type: String, enum:['online','offline'], default:'online' },
-  // Khusus offline: di Jakarta -> presensi "Izin / Meeting Luar Kantor",
+  // Khusus offline: di Jakarta -> presensi "Meeting di luar kantor",
   // luar Jakarta -> presensi "Dinas Luar Kota"
   offlineScope: { type: String, enum:['jakarta','luar',''], default:'' },
   location: String,
