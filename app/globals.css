@@ -1510,7 +1510,8 @@ fieldset.au-ro:disabled select { appearance:none; -webkit-appearance:none; backg
 .ptl-tile { display:grid; place-items:center; width:34px; height:34px; border-radius:12px; background:color-mix(in srgb, var(--pg) 24%, var(--surface)); color:var(--pgi) }
 .ptl-tile svg { width:18px; height:18px }
 .ptl-rl { display:flex; align-items:center; gap:8px; min-height:34px; font-weight:600; font-size:14px; color:var(--pgi) }
-.ptl-rl small { margin-left:auto; font:500 12px var(--mono); color:var(--muted) }
+.ptl-rl small { margin-left:auto; font:500 12px var(--mono); color:var(--muted); white-space:nowrap }
+.ptl-pct { opacity:.85 }
 .ptl-chips { grid-column:2; display:flex; flex-wrap:wrap; gap:6px; margin:0; padding:0; list-style:none }
 .ptl-chips li { display:inline-flex; align-items:center; gap:6px; max-width:100%; min-height:28px; padding:3px 10px 3px 3px; border-radius:999px; background:var(--surface); border:1px solid var(--line); font-size:13px; color:var(--ink); white-space:nowrap }
 .ptl-chips li i { display:grid; place-items:center; flex-shrink:0; width:22px; height:22px; border-radius:50%; background:color-mix(in srgb, var(--pg) 26%, var(--surface)); color:var(--pgi); font:600 11px var(--sans); font-style:normal }
@@ -1520,9 +1521,9 @@ fieldset.au-ro:disabled select { appearance:none; -webkit-appearance:none; backg
 .ptl-lanes { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px }
 .ptl-lane { min-width:0; min-height:96px; overflow:hidden; border-radius:16px; padding:0 0 9px; background:linear-gradient(180deg, color-mix(in srgb, var(--pg) 16%, transparent), color-mix(in srgb, var(--pg) 5%, transparent) 60%); border:1px solid color-mix(in srgb, var(--pg) 22%, transparent); transition:opacity .2s }
 .ptl-lane::before { content:''; display:block; height:4px; background:var(--pg) }
-.ptl-lane header { display:flex; align-items:center; gap:6px; padding:9px 10px 6px; font:600 12.5px var(--sans); color:var(--pgi) }
+.ptl-lane header { display:flex; flex-wrap:wrap; align-items:center; gap:2px 6px; padding:9px 10px 6px; font:600 12.5px var(--sans); color:var(--pgi) }
 .ptl-lane header svg { width:15px; height:15px; flex-shrink:0 }
-.ptl-lane header b { margin-left:auto; font:500 11.5px var(--mono); color:var(--muted) }
+.ptl-lane header b { margin-left:auto; white-space:nowrap; font:500 11.5px var(--mono); color:var(--muted) }
 .ptl-lane ul { display:flex; flex-direction:column; gap:4px; margin:0; padding:0 10px; list-style:none }
 .ptl-lane li { display:flex; align-items:baseline; gap:4px; min-width:0; font-size:13px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .ptl-none { display:block; padding:0 10px; font-size:13px; color:var(--muted) }

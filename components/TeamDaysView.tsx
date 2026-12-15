@@ -21,6 +21,9 @@ const Ico = ({ g }: { g: PGroup }) => <svg className="ptl-ic" viewBox="0 0 24 24
 type Style = 'card' | 'lane'
 const initial = (s: string) => (s.trim()[0] || '?').toUpperCase()
 
+/** Persentase dari seluruh anggota tim (sama dengan penyebut "x/total terisi"). */
+const pct = (n: number, total: number) => (total > 0 ? Math.round((n / total) * 100) : 0)
+
 function DayRow({ d, onOpen, total, style, focus }: { d: TDay; onOpen: (date: string) => void; total: number; style: Style; focus: PGroup | null }) {
   const empty = d.filled === 0
   const compact = empty && (d.weekend || d.future || !!d.holiday)
@@ -41,7 +44,7 @@ function DayRow({ d, onOpen, total, style, focus }: { d: TDay; onOpen: (date: st
           <span className="ptl-quiet">{d.holiday ? 'Tidak ada presensi' : d.weekend ? 'Akhir pekan' : 'Belum ada rencana'}</span>
         ) : (
           <>
-            <div className="ptl-mix" role="img" aria-label={d.lanes.filter(l => l.people.length).map(l => `${PGROUP_META[l.key].label} ${l.people.length}`).concat(d.belum.length ? [`belum isi ${d.belum.length}`] : []).join(', ')}>
+            <div className="ptl-mix" role="img" aria-label={d.lanes.filter(l => l.people.length).map(l => `${PGROUP_META[l.key].label} ${l.people.length} (${pct(l.people.length, total)}%)`).concat(d.belum.length ? [`belum isi ${d.belum.length}`] : []).join(', ')}>
               {d.lanes.map(l => l.people.length ? <i key={l.key} className={`pg-${l.key}`} style={{ ['--n' as string]: l.people.length }} /> : null)}
               {d.belum.length > 0 && <i className="b" style={{ ['--n' as string]: d.belum.length }} />}
             </div>
@@ -50,9 +53,9 @@ function DayRow({ d, onOpen, total, style, focus }: { d: TDay; onOpen: (date: st
                 {d.lanes.filter(l => l.people.length > 0).map(l => {
                   const meta = PGROUP_META[l.key]
                   return (
-                    <section key={l.key} className={`ptl-row pg-${l.key}${focus === l.key ? ' hit' : ''}`} aria-label={`${meta.label}: ${l.people.length} orang`}>
+                    <section key={l.key} className={`ptl-row pg-${l.key}${focus === l.key ? ' hit' : ''}`} aria-label={`${meta.label}: ${l.people.length} orang, ${pct(l.people.length, total)} persen`}>
                       <span className="ptl-tile"><Ico g={l.key} /></span>
-                      <div className="ptl-rl">{meta.label}<small>{l.people.length}</small></div>
+                      <div className="ptl-rl">{meta.label}<small>{l.people.length} <span className="ptl-pct">({pct(l.people.length, total)}%)</span></small></div>
                       <ul className="ptl-chips">{l.people.map(p => <li key={p.id} title={p.name}><i>{initial(p.short)}</i>{p.short}{p.sub && <em>· {p.sub.toLowerCase()}</em>}</li>)}</ul>
                     </section>
                   )
@@ -63,8 +66,8 @@ function DayRow({ d, onOpen, total, style, focus }: { d: TDay; onOpen: (date: st
                 {d.lanes.map(l => {
                   const meta = PGROUP_META[l.key]
                   return (
-                    <section key={l.key} className={`ptl-lane pg-${l.key}${l.people.length ? '' : ' empty'}${focus === l.key ? ' hit' : ''}`} aria-label={`${meta.label}: ${l.people.length} orang`}>
-                      <header><Ico g={l.key} />{meta.label}<b>{l.people.length}</b></header>
+                    <section key={l.key} className={`ptl-lane pg-${l.key}${l.people.length ? '' : ' empty'}${focus === l.key ? ' hit' : ''}`} aria-label={`${meta.label}: ${l.people.length} orang, ${pct(l.people.length, total)} persen`}>
+                      <header><Ico g={l.key} />{meta.label}<b>{l.people.length}<span className="ptl-pct"> ({pct(l.people.length, total)}%)</span></b></header>
                       {l.people.length > 0
                         ? <ul>{l.people.map(p => <li key={p.id} title={p.name}>{p.short}{p.sub && <em>· {p.sub.toLowerCase()}</em>}</li>)}</ul>
                         : <span className="ptl-none">–</span>}
