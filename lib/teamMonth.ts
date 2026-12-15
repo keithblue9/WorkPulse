@@ -1,5 +1,5 @@
 // Logika murni presensi tim per hari & per pekan ("Presence Tones") — tanpa DOM/DB, diuji unit.
-// Empat kelompok kategori (urutan tetap): WFO · WFH · Dinas/Izin · Cuti/Sakit (+ "Lainnya" untuk tipe tak dikenal).
+// Empat kelompok kategori (urutan tetap): WFO (termasuk Meeting di luar kantor) · WFH · Dinas · Cuti/Sakit (+ "Lainnya" untuk tipe tak dikenal).
 // Dipakai: Presensi › Tim › Bulan (timeline harian vertikal) dan widget dashboard "Presensi pekan ini".
 
 export type TMember = { id: string; name: string }
@@ -23,7 +23,7 @@ export const isMonthKey = (s: unknown): s is string => typeof s === 'string' && 
 export const isHolidayType = (t: { key?: string; label?: string } | undefined | null) =>
   !!t && (/libur|holiday/i.test(String(t.key || '')) || /libur|holiday/i.test(String(t.label || '')))
 
-/** Kelompok kategori dari tipe presensi. Urutan cek penting: "Izin / Meeting Luar Kantor" ≠ WFO. Libur → null. */
+/** Kelompok kategori dari tipe presensi. Urutan cek penting: "Meeting di luar kantor" digabung ke WFO dengan keterangan "meeting". Libur → null. */
 export function groupOfType(t: { key?: string; label?: string } | undefined | null): PGroup | null {
   if (!t) return 'other'
   if (isHolidayType(t)) return null
@@ -37,7 +37,7 @@ export function groupOfType(t: { key?: string; label?: string } | undefined | nu
 /** Keterangan kecil di dalam blok gabungan: tampil hanya bila bukan tipe "utama" blok itu. */
 function subLabel(g: PGroup, t: { key?: string; label?: string }): string | undefined {
   const s = `${t.key || ''} ${t.label || ''}`.toLowerCase()
-  if (g === 'office' && /izin|ijin|meeting/.test(s) && !/wfo/.test(s)) return /meeting/.test(s) && !/izin|ijin/.test(s) ? 'Meeting' : 'Izin'
+  if (g === 'office' && /izin|ijin|meeting/.test(s) && !/wfo/.test(s)) return 'Meeting'
   if (g === 'leave' && /sakit|sick/.test(s)) return 'Sakit'
   if (g === 'other') return String(t.label || t.key || '')
   return undefined

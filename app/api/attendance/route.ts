@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { connectDB } from '@/lib/db'
 import { AttendanceModel } from '@/models/Attendance'
-import { isDuplicateSlot } from '@/lib/attendanceSlots'
+import { applyManualSlot, resolveDaySlots } from '@/lib/attendanceSlots'
 
 export async function GET(req: NextRequest) {
   try {
@@ -13,7 +13,8 @@ export async function GET(req: NextRequest) {
     if (userId) query.userId = userId
     if (month) query.date = { $regex: `^${month}` }
     const records = await AttendanceModel.find(query).sort({ date: 1 }).lean()
-    return NextResponse.json({ data: records })
+    // Data lama yang sempat bertumpuk (mis. WFO + Meeting) disatukan saat dibaca: satu status per waktu.
+    return NextResponse.json({ data: records.map((r: any) => ({ ...r, slots: resolveDaySlots(r.slots) })) })
   } catch { return NextResponse.json({ error: 'Failed' }, { status: 500 }) }
 }
 
@@ -25,13 +26,19 @@ export async function POST(req: NextRequest) {
     const existing = await AttendanceModel.findOne({ userId: body.userId, date: body.date })
     if (existing) {
       if (body.slot) {
-        // Cegah entri dobel (mis. tombol tertekan 2x): tipe + jam sama sudah ada -> 409
-        if (isDuplicateSlot(existing.slots, body.slot)) {
+        // Satu status per waktu: dobel ditolak, status dari aktivitas memblokir, selain itu menimpa yang bertumpuk.
+        const cur = existing.slots.map((x: any) => (typeof x.toObject === 'function' ? x.toObject() : x))
+        const res = applyManualSlot(cur, body.slot)
+        if (res.status === 'duplicate') {
           return NextResponse.json({ error: 'Kehadiran ini sudah tercatat di tanggal tersebut', duplicate: true, data: existing }, { status: 409 })
         }
-        existing.slots.push(body.slot)
+        if (res.status === 'blocked') {
+          const by = res.blockedBy
+          return NextResponse.json({ error: `Tanggal ini sudah terisi otomatis dari aktivitas${by?.label ? ` "${by.label}"` : ''}. Ubah lewat menu Activities.`, blocked: true, data: existing }, { status: 409 })
+        }
+        existing.slots = res.slots
         await existing.save()
-        return NextResponse.json({ data: existing })
+        return NextResponse.json({ data: existing, replaced: res.replaced.length })
       }
       // Replace all slots
       existing.slots = body.slots || existing.slots

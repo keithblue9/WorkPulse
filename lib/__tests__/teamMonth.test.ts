@@ -12,7 +12,7 @@ const TEAM: TMember[] = [
 ]
 const TYPES = [
   { key: 'wfo', label: 'WFO' }, { key: 'wfh', label: 'WFH' }, { key: 'dinas', label: 'Dinas Luar Kota' },
-  { key: 'izin', label: 'Izin / Meeting Luar Kantor' }, { key: 'cuti', label: 'Cuti' }, { key: 'sakit', label: 'Sakit' },
+  { key: 'izin', label: 'Meeting di luar kantor' }, { key: 'cuti', label: 'Cuti' }, { key: 'sakit', label: 'Sakit' },
   { key: 'libur', label: 'Hari Libur' },
 ]
 const doc = (userId: string, date: string, ...types: string[]): TDoc => ({ userId, date, slots: types.map(type => ({ type })) })
@@ -24,7 +24,7 @@ describe('kelompok kategori', () => {
   it('4 kelompok + libur + lainnya; Izin / Meeting masuk WFO, Dinas hanya Dinas', () => {
     expect(groupOfType({ key: 'wfo', label: 'WFO' })).toBe('office')
     expect(groupOfType({ key: 'wfh', label: 'WFH' })).toBe('home')
-    expect(groupOfType({ key: 'izin', label: 'Izin / Meeting Luar Kantor' })).toBe('office')
+    expect(groupOfType({ key: 'izin', label: 'Meeting di luar kantor' })).toBe('office')
     expect(groupOfType({ key: 'dinas', label: 'Dinas Luar Kota' })).toBe('away')
     expect(groupOfType({ key: 'cuti', label: 'Cuti' })).toBe('leave')
     expect(groupOfType({ key: 'sakit', label: 'Sakit' })).toBe('leave')
@@ -69,7 +69,7 @@ describe('timeline harian', () => {
   })
   it('Izin (di WFO) & Sakit diberi keterangan; Dinas & Cuti tidak', () => {
     const d = dayOf(buildTeamDays({ month: '2026-12', docs: [doc('1', T, 'izin'), doc('2', T, 'dinas'), doc('3', T, 'sakit'), doc('4', T, 'cuti')], team: TEAM, types: TYPES, today: T }), T)
-    expect(lane(d, 'office').people.map(p => p.sub)).toEqual(['Izin'])
+    expect(lane(d, 'office').people.map(p => p.sub)).toEqual(['Meeting'])
     expect(lane(d, 'away').people.map(p => p.sub)).toEqual([undefined])
     expect(lane(d, 'leave').people.map(p => p.sub)).toEqual(['Sakit', undefined])
   })

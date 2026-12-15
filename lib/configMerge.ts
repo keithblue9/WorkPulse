@@ -11,7 +11,7 @@ export const CONFIG_FALLBACKS: Record<string, any[]> = {
     { key: 'dinas', label: 'Dinas Luar', textColor: '#c9954d', color: '#2a1f0a', active: true },
     { key: 'cuti', label: 'Cuti', textColor: '#56a47a', color: '#142a1e', active: true },
     { key: 'sakit', label: 'Sakit', textColor: '#d65f5f', color: '#2a1010', active: true },
-    { key: 'izin', label: 'Izin', textColor: '#9aa6b3', color: '#1a1a2a', active: true },
+    { key: 'izin', label: 'Meeting di luar kantor', textColor: '#9aa6b3', color: '#1a1a2a', active: true },
   ],
   budgetCategories: [
     { key: 'travel', label: 'Dinas & Travel', annualBudget: 0, annualBudgetUSD: 0, pic: '', threshold: 80 },
@@ -73,12 +73,20 @@ function cleanTagline(v: unknown): unknown {
   return v.replace(/BPD\s*&\s*SS Procurement/gi, 'BPD Procurement').replace(/\s*&\s*SS Procurement/gi, '').replace(/SS Procurement/gi, 'BPD Procurement')
 }
 
+/** Label lama tipe 'izin' ("Izin", "Izin / Meeting Luar Kantor") → "Meeting di luar kantor". Label yang diubah sengaja oleh admin dibiarkan. */
+export const MEETING_LABEL = 'Meeting di luar kantor'
+export function canonicalAttendanceTypes(list: any): any {
+  if (!Array.isArray(list)) return list
+  return list.map(t => (t && String(t.key).toLowerCase() === 'izin' && /^\s*izin\s*(\/\s*meeting.*)?$/i.test(String(t.label || '')) ? { ...t, label: MEETING_LABEL } : t))
+}
+
 /** Complete a (possibly legacy) config document in memory (pure). */
 export function mergeConfigDefaults(cfg: any, widgetDefaults: any[]): any {
   const out: any = { ...(cfg || {}) }
   for (const k of Object.keys(CONFIG_FALLBACKS)) {
     if (!Array.isArray(out[k]) || out[k].length === 0) out[k] = CONFIG_FALLBACKS[k]
   }
+  out.attendanceTypes = canonicalAttendanceTypes(out.attendanceTypes)
   out.loginBackgrounds = Array.isArray(out.loginBackgrounds) ? out.loginBackgrounds : []
   out.appTagline = cleanTagline(out.appTagline)
   out.loginTagline = cleanTagline(out.loginTagline)
