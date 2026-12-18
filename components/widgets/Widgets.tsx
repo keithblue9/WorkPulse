@@ -11,7 +11,10 @@ import { upcoming } from '@/lib/dashboard'
 import { workload } from '@/lib/workload'
 import { otherYearHint } from '@/lib/hero'
 import { EnhMatrix, catK } from '@/components/EnhMatrix'
-import { weekStats, PGROUP_META, type PGroup } from '@/lib/teamMonth'
+import { weekStats, PGROUP_META, type PGroup, type TDoc } from '@/lib/teamMonth'
+import { useState } from 'react'
+import { weekDays, weekRange, weekTitle } from '@/lib/weekNav'
+import { WeekPager, useWeekAtt } from '@/components/widgets/WeekPager'
 
 type Any = Record<string, any>
 export type WCtx = {
@@ -36,7 +39,7 @@ const ATT: Record<string, { l: string; c: string; ink: string }> = {
   wfo: { l: 'WFO', c: 'var(--att-wfo)', ink: 'var(--att-ink-dark)' }, wfh: { l: 'WFH', c: 'var(--att-wfh)', ink: '#fff' }, dinas: { l: 'Dinas', c: 'var(--att-dinas)', ink: '#fff' },
   cuti: { l: 'Cuti', c: 'var(--att-cuti)', ink: '#fff' }, sakit: { l: 'Sakit', c: 'var(--att-sakit)', ink: 'var(--att-ink-dark)' }, izin: { l: 'Meeting luar', c: 'var(--att-izin)', ink: 'var(--att-ink-dark)' },
 }
-const attType = (r: Any) => String((Array.isArray(r?.slots) && r.slots[0]?.type) || r?.type || '').toLowerCase()
+const attType = (r?: Any) => String((Array.isArray(r?.slots) && r.slots[0]?.type) || r?.type || '').toLowerCase()
 
 /** Bingkai widget: kaca + aurora keluarga, judul kecil, seluruh kartu bisa diketuk (link di lapisan bawah). */
 export function WidgetFrame({ id, size, children, href, onOpen, preview }: { id: string; size: Size; children: React.ReactNode; href?: string; onOpen?: () => void; preview?: boolean }) {
@@ -134,12 +137,7 @@ export function renderWidget(id: string, size: Size, x: WCtx): React.ReactNode {
         return <><div className="wg-chips">{counts.map(([k, n]) => <span key={k} style={{ ['--c' as any]: ATT[k].c }}><i />{ATT[k].l}<b>{n}</b></span>)}{empty > 0 && <span style={{ ['--c' as any]: 'var(--line2)' }}><i />Belum isi<b>{empty}</b></span>}</div>
           <div className="wg-avs">{staff.map(m => { const t = todayType(m); return <span key={m._id} className="av" title={`${m.name}: ${ATT[t]?.l || 'belum isi'}`} style={{ ['--c' as any]: ATT[t]?.c || 'var(--line2)' }}>{initials(m.name)}</span> })}</div></>
       }
-      const mon = new Date(dUTC(todayIso)); mon.setUTCDate(mon.getUTCDate() - ((mon.getUTCDay() + 6) % 7))
-      const days = Array.from({ length: 5 }, (_, i) => new Date(mon.getTime() + i * DAY).toISOString().slice(0, 10))
-      return <div className="wg-week" role="table" aria-label="Presensi pekan ini">
-        <div className="r hd" role="row"><span role="columnheader" />{days.map(dd => <span key={dd} role="columnheader" className={dd === todayIso ? 'today' : ''}>{HARI[new Date(dUTC(dd)).getUTCDay()]}</span>)}</div>
-        <div className="wg-week-body" role="rowgroup" tabIndex={staff.length > 8 ? 0 : undefined} aria-label={staff.length > 8 ? `${staff.length} member, gulir untuk melihat semua` : undefined}>{staff.map(m => <div key={m._id} className="r" role="row"><span role="rowheader" className="nm">{String(m.name).split(' ')[0]}</span>{days.map(dd => { const t = attType(rec(m, dd)); return <span key={dd} role="cell" className="c" title={`${m.name} ${dd}: ${ATT[t]?.l || '–'}`} style={{ ['--c' as any]: ATT[t]?.c || 'transparent', color: ATT[t]?.ink }}>{ATT[t]?.l || ''}</span> })}</div>)}</div>
-      </div>
+      return <TeamWeekTable x={x} />
     }
     case 'workload': {
       const rows = workload(d.staff, { acts: d.acts, inits: d.inits.filter((v: Any) => v.legacy).map((v: Any) => v.i), enh: d.enh.map((v: Any) => v.e) }, today, x.tpl).slice(0, size === 'L' ? 8 : 4)
@@ -196,34 +194,8 @@ export function renderWidget(id: string, size: Size, x: WCtx): React.ReactNode {
       return <div className="wg-split">{ring(100)}<div className="wg-list"><div className="wg-kv"><span>Settlement</span><b>Rp {rpS(c.settlement)}</b></div><div className="wg-kv"><span>Top up</span><b>Rp {rpS(c.topup)}</b></div></div></div>
     }
     case 'team-week': {
-      // % orang-hari pekan ini (Sen–Jum, di luar libur; termasuk rencana hari mendatang). 2 kategori sehari = ½ + ½.
       if (x.attOn === false) return <Empty t="Presensi tidak dibagikan" />
-      const staff: Any[] = d.staff
-      const alias = new Map<string, string>(staff.flatMap(m => [[String(m._id), String(m._id)], [String(m.email), String(m._id)]] as [string, string][]))
-      const docs = (data.att || []).map((r: Any) => ({ ...r, userId: alias.get(String(r.userId)) ?? String(r.userId) }))
-      const w = weekStats({ anyDate: todayIso, docs, team: staff.map(m => ({ id: String(m._id), name: m.name })), types: x.config?.attendanceTypes || [], today: todayIso })
-      if (!w.slots) return <Empty t={staff.length ? 'Pekan ini libur' : 'Belum ada anggota'} />
-      type K = PGroup | 'belum'
-      const keys: K[] = ['office', 'home', 'away', 'leave', ...(w.count.other ? ['other' as const] : []), 'belum']
-      const col = (k: K) => k === 'belum' ? 'var(--line2)' : PGROUP_META[k].token
-      const lab = (k: K) => k === 'belum' ? 'Belum isi' : PGROUP_META[k].short
-      const rng = `${Number(w.from.slice(8))}–${Number(w.to.slice(8))} ${BLN[Number(w.to.slice(5, 7)) - 1]}`
-      const aria = keys.map(k => `${lab(k)} ${w.pct[k]}%`).join(', ')
-      const bar = <div className="wg-stackbar" role="img" aria-label={`Komposisi pekan ${rng}: ${aria}`}>{keys.map(k => w.pct[k] ? <i key={k} style={{ flex: w.pct[k], background: col(k) }} /> : null)}</div>
-      const big = <Big v={<>{w.pct.office}<small>%</small></>} sub={size === 'S' ? 'WFO pekan ini' : `WFO · ${rng}`} />
-      if (size === 'S') return <>{big}{bar}</>
-      const legend = <div className="wg-wk-legend">{keys.filter(k => k !== 'belum' || w.pct.belum).map(k => <span key={k}><i style={{ background: col(k) }} /><em>{lab(k)}</em><b>{w.pct[k]}%</b></span>)}</div>
-      if (size === 'M') return <><div className="wg-wk-top">{big}{legend}</div>{bar}</>
-      const H = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum']
-      return <>
-        <div className="wg-wk-top">{big}{legend}</div>{bar}
-        <div className="wg-wk-days" role="img" aria-label={w.days.map(dd => `${H[dd.dow]}: ${dd.holiday ? 'libur' : keys.filter(k => dd.count[k]).map(k => `${lab(k)} ${Math.round(dd.count[k] * 10) / 10}`).join(', ')}`).join('; ')}>
-          {w.days.map(dd => <span key={dd.date} className={`${dd.date === todayIso ? 'today' : ''}${dd.future ? ' fut' : ''}${dd.holiday ? ' hol' : ''}`}>
-            <span className="col">{dd.holiday ? <s /> : keys.map(k => dd.count[k] ? <i key={k} style={{ flex: dd.count[k], background: col(k) }} /> : null)}</span>
-            <small>{H[dd.dow]}</small>
-          </span>)}
-        </div>
-      </>
+      return <TeamWeekPct x={x} size={size} />
     }
     case 'team-heatmap': {
       const staff: Any[] = d.staff; const ym = todayIso.slice(0, 7)
@@ -280,3 +252,57 @@ export function renderWidget(id: string, size: Size, x: WCtx): React.ReactNode {
   return null
 }
 
+
+/* ── Presensi per pekan (bisa digeser ke pekan lalu/depan) ── */
+
+/** Widget "Tim hari ini" ukuran L: tabel member × Sen–Jum. */
+function TeamWeekTable({ x }: { x: WCtx }) {
+  const [offset, setOffset] = useState(0)
+  const { todayIso } = x, staff: Any[] = x.d.staff
+  const { monday, att, loading } = useWeekAtt<Any>(x.data.att, todayIso, offset)
+  const days = weekDays(monday)
+  const rec = (m: Any, iso: string) => att.find((r: Any) => r.date === iso && (String(r.userId) === String(m._id) || String(r.userId) === String(m.email)))
+  return <>
+    <WeekPager offset={offset} onChange={setOffset} monday={monday} loading={loading} />
+    <div className="wg-week" role="table" aria-label={`Presensi ${weekTitle(offset)?.toLowerCase() || 'pekan'} ${weekRange(monday)}`}>
+      <div className="r hd" role="row"><span role="columnheader" />{days.map(dd => <span key={dd} role="columnheader" className={dd === todayIso ? 'today' : ''}>{HARI[new Date(dUTC(dd)).getUTCDay()]}<small className="dt">{Number(dd.slice(8))}</small></span>)}</div>
+      <div className="wg-week-body" role="rowgroup" tabIndex={staff.length > 8 ? 0 : undefined} aria-label={staff.length > 8 ? `${staff.length} member, gulir untuk melihat semua` : undefined}>{staff.map(m => <div key={m._id} className="r" role="row"><span role="rowheader" className="nm">{String(m.name).split(' ')[0]}</span>{days.map(dd => { const t = attType(rec(m, dd)); return <span key={dd} role="cell" className="c" title={`${m.name} ${dd}: ${ATT[t]?.l || '–'}`} style={{ ['--c' as any]: ATT[t]?.c || 'transparent', color: ATT[t]?.ink }}>{ATT[t]?.l || ''}</span> })}</div>)}</div>
+    </div>
+  </>
+}
+
+/** Widget "Presensi pekan ini": % orang-hari Sen–Jum (di luar libur; termasuk rencana hari mendatang). 2 kategori sehari = ½ + ½. */
+function TeamWeekPct({ x, size }: { x: WCtx; size: Size }) {
+  const [offset, setOffset] = useState(0)
+  const { todayIso } = x, staff: Any[] = x.d.staff
+  // Ukuran S terlalu kecil untuk tombol: selalu pekan ini.
+  const off = size === 'S' ? 0 : offset
+  const { monday, att, loading } = useWeekAtt<Any>(x.data.att, todayIso, off)
+  const alias = new Map<string, string>(staff.flatMap(m => [[String(m._id), String(m._id)], [String(m.email), String(m._id)]] as [string, string][]))
+  const docs: TDoc[] = att.map((r: Any) => ({ ...r, date: String(r.date), userId: alias.get(String(r.userId)) ?? String(r.userId) }))
+  const w = weekStats({ anyDate: monday, docs, team: staff.map(m => ({ id: String(m._id), name: m.name })), types: x.config?.attendanceTypes || [], today: todayIso })
+  const pager = size === 'S' ? null : <WeekPager offset={off} onChange={setOffset} monday={monday} loading={loading} />
+  if (!w.slots) return <>{pager}<Empty t={staff.length ? 'Pekan ini libur' : 'Belum ada anggota'} /></>
+  type K = PGroup | 'belum'
+  const keys: K[] = ['office', 'home', 'away', 'leave', ...(w.count.other ? ['other' as const] : []), 'belum']
+  const col = (k: K) => k === 'belum' ? 'var(--line2)' : PGROUP_META[k].token
+  const lab = (k: K) => k === 'belum' ? 'Belum isi' : PGROUP_META[k].short
+  const rng = weekRange(monday)
+  const aria = keys.map(k => `${lab(k)} ${w.pct[k]}%`).join(', ')
+  const bar = <div className="wg-stackbar" role="img" aria-label={`Komposisi pekan ${rng}: ${aria}`}>{keys.map(k => w.pct[k] ? <i key={k} style={{ flex: w.pct[k], background: col(k) }} /> : null)}</div>
+  const big = <Big v={<>{w.pct.office}<small>%</small></>} sub={size === 'S' ? 'WFO pekan ini' : 'WFO'} />
+  if (size === 'S') return <>{big}{bar}</>
+  const legend = <div className="wg-wk-legend">{keys.filter(k => k !== 'belum' || w.pct.belum).map(k => <span key={k}><i style={{ background: col(k) }} /><em>{lab(k)}</em><b>{w.pct[k]}%</b></span>)}</div>
+  if (size === 'M') return <>{pager}<div className="wg-wk-top">{big}{legend}</div>{bar}</>
+  const H = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum']
+  return <>
+    {pager}
+    <div className="wg-wk-top">{big}{legend}</div>{bar}
+    <div className="wg-wk-days" role="img" aria-label={w.days.map(dd => `${H[dd.dow]}: ${dd.holiday ? 'libur' : keys.filter(k => dd.count[k]).map(k => `${lab(k)} ${Math.round(dd.count[k] * 10) / 10}`).join(', ')}`).join('; ')}>
+      {w.days.map(dd => <span key={dd.date} className={`${dd.date === todayIso ? 'today' : ''}${dd.future ? ' fut' : ''}${dd.holiday ? ' hol' : ''}`}>
+        <span className="col">{dd.holiday ? <s /> : keys.map(k => dd.count[k] ? <i key={k} style={{ flex: dd.count[k], background: col(k) }} /> : null)}</span>
+        <small>{H[dd.dow]}</small>
+      </span>)}
+    </div>
+  </>
+}

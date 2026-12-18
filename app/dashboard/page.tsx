@@ -1,4 +1,5 @@
 'use client'
+import { WeekPager, useWeekAtt } from '@/components/widgets/WeekPager'
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSession } from 'next-auth/react'
 import Link from 'next/link'
@@ -157,7 +158,7 @@ export default function DashboardPage() {
     const myAtt = data.att.filter(r => ids.includes(String(r.userId)))
     const wfoMonth = new Set(myAtt.filter(r => String(r.date || '').startsWith(todayIso.slice(0, 7)) && wfoUserIds([r], r.date).size).map(r => r.date)).size
     const c = tasks.length ? calc(tasks.map(t => t.a), today) : { plan: 0, actual: 0, spi: null }
-    return { tasks, late, myActs, myEnh, myAtt, wfoMonth, c, self, name }
+    return { tasks, late, myActs, myEnh, myAtt, wfoMonth, c, self, name, ids }
   }, [data, d, user, today, year, todayIso, focus])
 
   const views: ReadonlyArray<readonly [View, React.ReactNode]> = internal
@@ -187,7 +188,7 @@ export default function DashboardPage() {
           if (!r?.ok) setData(x => x && ({ ...x, acts: x.acts.map(y => (y._id === a._id ? { ...y, hidden: !next } : y)) }))
           else invalidateFetch('/api/projects')
         }} />
-          : view === 'staff' && internal && me ? <Staff first={first} me={me} d={d} todayIso={todayIso} today={today} focus={focus} setFocus={setFocus} selfName={String(user?.name || '')} />
+          : view === 'staff' && internal && me ? <Staff first={first} me={me} d={d} att={data?.att || []} todayIso={todayIso} today={today} focus={focus} setFocus={setFocus} selfName={String(user?.name || '')} />
           : <>
             {/* Sorotan: bisa diganti (progress, presensi, agenda, enhancement, tugas saya) */}
             <DashHero d={d} data={data!} me={me} first={first} year={year} nowYear={nowYear} todayIso={todayIso} internal={internal} canOpen={gCanOpen} attOn={attOn} isAdmin={roles.includes('admin')} setYear={setYear} onMyFocus={internal ? () => { setFocus(''); pickView('staff') } : undefined} />
@@ -210,9 +211,12 @@ function Skeleton() {
 }
 
 /* ───────────── Fokus saya ───────────── */
-function Staff({ first, me, d, todayIso, today, focus, setFocus, selfName }: { first: string; me: Any; d: Any; todayIso: string; today: number; focus: string; setFocus: (v: string) => void; selfName: string }) {
-  const mon = new Date(dUTC(todayIso)); mon.setUTCDate(mon.getUTCDate() - ((mon.getUTCDay() + 6) % 7))
-  const week = Array.from({ length: 5 }, (_, i) => { const t = new Date(mon.getTime() + i * DAY); const iso = t.toISOString().slice(0, 10); const r = me.myAtt.find((x: Any) => x.date === iso); const ty = r ? String((r.slots?.[0]?.type) || r.type || '').toUpperCase() : ''; return { iso, d: t.getUTCDate(), h: HARI[t.getUTCDay()], ty } })
+function Staff({ first, me, d, att, todayIso, today, focus, setFocus, selfName }: { first: string; me: Any; d: Any; att: Any[]; todayIso: string; today: number; focus: string; setFocus: (v: string) => void; selfName: string }) {
+  const [wkOff, setWkOff] = useState(0)
+  const wk = useWeekAtt<Any>(att, todayIso, wkOff)
+  const myWeekAtt = wk.att.filter(r => (me.ids as string[]).includes(String(r.userId)))
+  const mon = new Date(dUTC(wk.monday))
+  const week = Array.from({ length: 5 }, (_, i) => { const t = new Date(mon.getTime() + i * DAY); const iso = t.toISOString().slice(0, 10); const r = myWeekAtt.find((x: Any) => x.date === iso); const ty = r ? String((r.slots?.[0]?.type) || r.type || '').toUpperCase() : ''; return { iso, d: t.getUTCDate(), h: HARI[t.getUTCDay()], ty } })
   // Hanya agenda dengan PIC orang ini — tidak jatuh ke agenda tim.
   const nextMine = upcoming<Any>(me.myActs, todayIso, 1)[0]
   const who = me.self ? first : String(me.name).split(' ')[0]
@@ -257,7 +261,8 @@ function Staff({ first, me, d, todayIso, today, focus, setFocus, selfName }: { f
         }) : <Empty title="Semua beres" text={`Tidak ada aktivitas initiative dengan PIC ${me.self ? 'kamu' : who} yang menunggu update.`} />}
       </section>
       <section className="au-card s5 rise" style={{ ['--d' as any]: 2 }}>
-        <div className="au-row au-between"><h2>Presensi pekan ini{me.self ? '' : ` · ${who}`}</h2><Link href="/dashboard/attendance" className="au-link">Presensi</Link></div>
+        <div className="au-row au-between"><h2>Presensi{me.self ? '' : ` · ${who}`}</h2><Link href="/dashboard/attendance" className="au-link">Presensi</Link></div>
+        <WeekPager offset={wkOff} onChange={setWkOff} monday={wk.monday} loading={wk.loading} />
         <div className="au-week">{week.map(w => <div key={w.iso} className={`day${w.ty === 'WFO' ? ' on' : ''}${w.iso === todayIso ? ' today' : ''}`}><span className="au-xs" style={{ fontFamily: 'var(--mono)', opacity: .75 }}>{w.h}</span><b>{w.d}</b><span className="au-xs">{w.ty || '–'}</span></div>)}</div>
         {nextMine && <div className="au-next"><div className="when">{whenLabel(nextMine.actionDate, todayIso)}</div><h3>{nextMine.title}</h3><div className="au-small" style={{ opacity: .75 }}>{[nextMine.category, nextMine.subType].filter(Boolean).join(' · ')}</div></div>}
       </section>
